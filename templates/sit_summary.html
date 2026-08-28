@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily SIT Executions Consolidated Summary</title>
+  <style>
+    :root {
+      --hdr-bg:#0d47a1; --hdr-accent:#1565c0; --green-dark:#1b5e20;
+      --green-mid:#2e7d32; --green-light:#e8f5e9; --red-dark:#b71c1c;
+      --red-mid:#c62828; --red-light:#ffebee; --blue-run-lt:#e3f2fd;
+      --gray-bg:#eceff1; --gray-border:#cfd8dc; --card-bg:#fff;
+      --text-main:#212121; --text-sub:#546e7a;
+    }
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    body { min-height:100vh; color:var(--text-main); background:var(--gray-bg); font-family:'Segoe UI',system-ui,-apple-system,sans-serif; }
+    header { position:sticky; top:0; z-index:100; padding:0 24px; color:#fff; background:var(--hdr-bg); box-shadow:0 2px 8px rgba(0,0,0,.35); }
+    .head-inner { max-width:1800px; height:64px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .title-wrap { min-width:0; }
+    h1 { font-size:1.35rem; font-weight:700; letter-spacing:.4px; white-space:nowrap; }
+    .subtitle { margin-top:3px; color:rgba(255,255,255,.68); font-size:.78rem; white-space:nowrap; }
+    .header-actions { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+    .header-btn { display:inline-flex; align-items:center; min-height:32px; padding:6px 14px; border:1px solid rgba(255,255,255,.3); border-radius:5px; color:#fff; background:rgba(255,255,255,.15); font:600 .82rem inherit; text-decoration:none; white-space:nowrap; cursor:pointer; }
+    .header-btn:hover { background:rgba(255,255,255,.25); }
+    .header-btn:disabled { opacity:.45; cursor:not-allowed; }
+    main { max-width:1800px; margin:0 auto; padding:12px; }
+    .toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:14px; padding:12px 18px; border:1px solid var(--gray-border); border-radius:8px; background:var(--card-bg); box-shadow:0 1px 5px rgba(0,0,0,.11); }
+    .filter-group, .toolbar-meta { display:flex; align-items:center; gap:10px; }
+    .toolbar label { color:var(--text-sub); font-size:.82rem; font-weight:600; }
+    select { min-height:34px; padding:6px 30px 6px 10px; border:1px solid var(--gray-border); border-radius:5px; color:var(--text-main); background:#fff; font:600 .82rem inherit; }
+    .action-btn { min-height:34px; padding:6px 14px; border:1px solid var(--hdr-accent); border-radius:5px; color:#fff; background:var(--hdr-accent); font:600 .82rem inherit; cursor:pointer; }
+    .action-btn:hover { background:var(--hdr-bg); }
+    .action-btn.secondary { color:var(--hdr-accent); background:#fff; }
+    .action-btn.secondary:hover { background:var(--blue-run-lt); }
+    .action-btn:disabled { opacity:.45; cursor:not-allowed; }
+    .stamp { color:var(--text-sub); font-size:.78rem; white-space:nowrap; }
+    #overall-summary { display:none; margin-bottom:14px; overflow:hidden; border-radius:8px; background:var(--card-bg); box-shadow:0 1px 5px rgba(0,0,0,.11); }
+    .overall-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 20px; color:#fff; background:var(--hdr-bg); }
+    .overall-title { font-size:.92rem; font-weight:700; letter-spacing:.5px; }
+    .overall-badge { padding:2px 10px; border-radius:10px; background:rgba(255,255,255,.2); font-size:.73rem; font-weight:700; }
+    .overall-table { min-width:720px; }
+    .overall-table td, .overall-table th { text-align:right; }
+    .overall-table td:first-child, .overall-table th:first-child { text-align:left; }
+    .overall-table .overall-label { color:var(--text-main); font-weight:700; }
+    .plan { margin-bottom:18px; overflow:hidden; border-radius:8px; background:var(--card-bg); box-shadow:0 1px 5px rgba(0,0,0,.11); }
+    .plan-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 20px; color:#fff; background:var(--hdr-bg); }
+    .plan[data-plan="MSIT-2579"] .plan-head { background:#1b5e20; }
+    .plan[data-plan="MSIT-2580"] .plan-head { background:#1a237e; }
+    .plan[data-plan="MSIT-2566"] .plan-head { background:#6a1b9a; }
+    .plan[data-plan="MSIT-2570"] .plan-head { background:#bf360c; }
+    .plan-title { font-size:.92rem; font-weight:700; letter-spacing:.5px; }
+    .plan-key { padding:2px 10px; border-radius:10px; background:rgba(255,255,255,.2); font-size:.73rem; font-weight:700; }
+    .plan-summary { display:flex; align-items:center; flex-wrap:wrap; padding:8px 18px; border-bottom:1px solid var(--gray-border); background:#f8f9fa; }
+    .plan-summary-item { display:flex; min-width:110px; padding:4px 24px; flex-direction:column; align-items:center; gap:2px; }
+    .plan-summary-item:not(:last-child) { border-right:1px solid var(--gray-border); }
+    .plan-summary-label { color:var(--text-sub); font-size:.62rem; letter-spacing:.5px; text-transform:uppercase; }
+    .plan-summary-value { font-size:1.15rem; font-weight:700; line-height:1.2; }
+    .plan-summary-pass { color:var(--green-mid); }
+    .plan-summary-fail { color:var(--red-mid); }
+    .plan-summary-not-tested { color:#ef6c00; }
+    .plan-summary-rate { color:var(--hdr-accent); }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; min-width:820px; border-collapse:collapse; table-layout:fixed; background:var(--card-bg); }
+    th { padding:10px; color:#fff; background:#455a64; font-size:.74rem; font-weight:600; letter-spacing:.55px; text-align:left; text-transform:uppercase; white-space:nowrap; }
+    th:nth-child(n+3):not(:last-child), td:nth-child(n+3):not(:last-child) { text-align:right; }
+    td { padding:10px; border-bottom:1px solid var(--gray-border); font-size:.88rem; vertical-align:middle; }
+    tbody tr:last-child td { border-bottom:none; }
+    tbody tr:hover { background:#f5f7fa; }
+    .cycle-name { display:block; max-width:360px; overflow:hidden; color:var(--text-main); font-size:.9rem; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+    .cycle-id { display:block; margin-top:2px; color:var(--text-sub); font-size:.72rem; }
+    .pass { color:var(--green-dark); font-size:1.05rem; font-weight:700; }
+    .fail-num { color:var(--red-dark); font-size:1.05rem; font-weight:700; }
+    .not-tested { color:#ef6c00; font-size:1.05rem; font-weight:700; }
+    .rate { color:var(--hdr-accent); font-weight:700; }
+    .bugs { color:var(--red-dark); font-size:.76rem; line-height:1.4; overflow-wrap:anywhere; }
+    .bug-line + .bug-line { margin-top:4px; }
+    .bug-link { color:var(--hdr-accent); font-weight:700; text-decoration:none; white-space:nowrap; }
+    .bug-link:hover { text-decoration:underline; }
+    .empty, .error { padding:42px 20px; color:var(--text-sub); text-align:center; font-size:.95rem; }
+    .error { color:var(--red-dark); background:var(--red-light); }
+    .loader { width:32px; height:32px; margin:0 auto 12px; border:4px solid #e0e0e0; border-top-color:var(--hdr-accent); border-radius:50%; animation:spin .75s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media (max-width:900px) { .head-inner { height:auto; min-height:64px; padding:10px 0; align-items:flex-start; } .subtitle { white-space:normal; } .toolbar { align-items:flex-start; flex-direction:column; } .toolbar-meta { width:100%; justify-content:space-between; } }
+    @media (max-width:640px) { header { padding:0 12px; } h1 { font-size:1.05rem; white-space:normal; } .subtitle { display:none; } .header-actions { flex-direction:column; align-items:stretch; gap:5px; } .header-btn { min-height:28px; padding:4px 8px; font-size:.72rem; justify-content:center; } main { padding:8px; } .filter-group { width:100%; flex-wrap:wrap; } .toolbar-meta { align-items:flex-start; flex-direction:column; } .plan-head { padding:11px 14px; } .plan-summary-item { min-width:50%; padding:7px 10px; } .plan-summary-item:nth-child(even) { border-right:none; } }
+  </style>
+</head>
+<body>
+  <header><div class="head-inner">
+    <div class="title-wrap">
+      <h1>Daily SIT Executions Consolidated Summary</h1>
+      <p class="subtitle">TN-NTN Test Suites &middot; SynapseRT Test Cycles</p>
+    </div>
+    <div class="header-actions">
+      <a class="header-btn" href="/">Back to SRT Dashboard</a>
+    </div>
+  </div></header>
+  <main>
+    <div class="toolbar">
+      <div class="filter-group"><label for="cycle-count">Show latest</label><select id="cycle-count"><option value="1" selected>1 cycle</option><option value="3">3 cycles</option><option value="5">5 cycles</option><option value="7">7 cycles</option><option value="14">14 cycles</option><option value="30">30 cycles</option><option value="60">60 cycles</option><option value="90">90 cycles</option><option value="180">180 cycles</option><option value="365">365 cycles</option></select><button class="action-btn" id="load-btn" type="button">Refresh</button><button class="action-btn secondary" id="download-btn" type="button" disabled>Download CSV</button></div>
+      <div class="toolbar-meta"><span class="stamp" id="updated"></span></div>
+    </div>
+    <section id="overall-summary" aria-label="Overall execution result summary"></section>
+    <section id="plans"><div class="empty"><div class="loader"></div>Loading latest execution cycles...</div></section>
+  </main>
+  <script>
+    const plans = document.getElementById('plans');
+    const overallSummary = document.getElementById('overall-summary');
+    const button = document.getElementById('load-btn');
+    const downloadButton = document.getElementById('download-btn');
+    let currentData = null;
+    const esc = value => String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    function renderBugs(row) {
+      if (!row.bugs_info?.length) return '-';
+      return row.bugs_info.map(item => {
+        const testcaseIds = (item.tc_ids || []).join(', ');
+        const href = 'https://alm.radisys.com/jira/browse/' + encodeURIComponent(item.bug_id || '');
+        return `<div class="bug-line"><a class="bug-link" href="${href}" target="_blank" title="Affected failed TCs: ${esc(testcaseIds)}">${esc(item.bug_id)}(${item.affected_count || 0})</a></div>`;
+      }).join('');
+    }
+    function renderPlanSummary(plan) {
+      const cycles = plan.cycles || [];
+      const total = cycles.reduce((sum, cycle) => sum + Number(cycle.total || 0), 0);
+      const passed = cycles.reduce((sum, cycle) => sum + Number(cycle.passed || 0), 0);
+      const failed = cycles.reduce((sum, cycle) => sum + Number(cycle.failed || 0), 0);
+      const notTested = cycles.reduce((sum, cycle) => sum + Number(cycle.not_tested || 0), 0);
+      const passPercent = total ? (passed / total * 100).toFixed(2) + '%' : '0.00%';
+      const uniqueBugs = new Set(cycles.flatMap(cycle =>
+        (cycle.bugs_info || []).map(item => item.bug_id).filter(Boolean)
+      )).size;
+      return `<div class="plan-summary">
+        <div class="plan-summary-item"><span class="plan-summary-label">Consolidated Total</span><span class="plan-summary-value">${total}</span></div>
+        <div class="plan-summary-item"><span class="plan-summary-label">Pass</span><span class="plan-summary-value plan-summary-pass">${passed}</span></div>
+        <div class="plan-summary-item"><span class="plan-summary-label">Fail</span><span class="plan-summary-value plan-summary-fail">${failed}</span></div>
+        <div class="plan-summary-item"><span class="plan-summary-label">Not Tested</span><span class="plan-summary-value plan-summary-not-tested">${notTested}</span></div>
+        <div class="plan-summary-item"><span class="plan-summary-label">Pass %</span><span class="plan-summary-value plan-summary-rate">${passPercent}</span></div>
+        <div class="plan-summary-item"><span class="plan-summary-label">Bugs Count</span><span class="plan-summary-value">${uniqueBugs}</span></div>
+      </div>`;
+    }
+    function renderOverallSummary(data) {
+      const planList = data.plans || [];
+      const cycles = planList.flatMap(plan => plan.cycles || []);
+      const total = cycles.reduce((sum, cycle) => sum + Number(cycle.total || 0), 0);
+      const passed = cycles.reduce((sum, cycle) => sum + Number(cycle.passed || 0), 0);
+      const failed = cycles.reduce((sum, cycle) => sum + Number(cycle.failed || 0), 0);
+      const notTested = cycles.reduce((sum, cycle) => sum + Number(cycle.not_tested || 0), 0);
+      const passPercent = total ? (passed / total * 100).toFixed(2) + '%' : '0.00%';
+      const uniqueBugs = new Set(cycles.flatMap(cycle =>
+        (cycle.bugs_info || []).map(item => item.bug_id).filter(Boolean)
+      )).size;
+      const visiblePlans = planList.filter(plan => (plan.cycles || []).length).length;
+      const selectedCycles = document.getElementById('cycle-count').value;
+      const cycleLabel = selectedCycles === '1' ? '1 cycle' : `${selectedCycles} cycles`;
+      overallSummary.style.display = 'block';
+      overallSummary.innerHTML = `<div class="overall-head"><span class="overall-title">SIT Consolidated TC Count</span><span class="overall-badge">${visiblePlans} of ${planList.length} tables &middot; latest ${cycleLabel}</span></div><div class="table-wrap"><table class="overall-table"><thead><tr><th>Scope</th><th>Selected Cycle Rows</th><th>Total TC</th><th>Pass</th><th>Fail</th><th>Not Tested</th><th>Overall Pass%</th><th>Bugs Count</th></tr></thead><tbody><tr><td class="overall-label">All SIT Test Plans</td><td>${cycles.length}</td><td>${total}</td><td class="pass">${passed}</td><td class="fail-num">${failed}</td><td class="not-tested">${notTested}</td><td class="rate">${passPercent}</td><td>${uniqueBugs}</td></tr></tbody></table></div>`;
+    }
+    function renderPlan(plan) {
+      if (plan.error) return `<article class="plan" data-plan="${esc(plan.key)}"><div class="plan-head"><h2 class="plan-title">${esc(plan.name)}</h2><span class="plan-key">${esc(plan.key)}</span></div><p class="error">Unable to load this test plan: ${esc(plan.error)}</p></article>`;
+      const rows = (plan.cycles || []).map(row => `<tr><td>${esc(row.date)}</td><td><span class="cycle-name" title="${esc(row.cycle_name)}">${esc(row.cycle_name)}</span><span class="cycle-id">Cycle ID: ${esc(row.cycle_id)}</span></td><td>${row.total || 0}</td><td class="pass">${row.passed || 0}</td><td class="fail-num">${row.failed || 0}</td><td class="not-tested">${row.not_tested || 0}</td><td class="rate">${row.total ? Number(row.pass_percent).toFixed(2) + '%' : '-'}</td><td class="bugs">${renderBugs(row)}</td></tr>`).join('');
+      return `<article class="plan" data-plan="${esc(plan.key)}"><div class="plan-head"><h2 class="plan-title">${esc(plan.name)}</h2><span class="plan-key">${esc(plan.key)}</span></div>${renderPlanSummary(plan)}${rows ? `<div class="table-wrap"><table><thead><tr><th>Date/Cycle</th><th>Test Cycle</th><th>TN/NTN Total</th><th>Pass</th><th>Fail</th><th>Not Tested</th><th>Pass%</th><th>Bugs Info</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No cycles returned for this test plan.</p>'}</article>`;
+    }
+    function csvCell(value) {
+      const text = String(value ?? '');
+      return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    }
+    function downloadCsv() {
+      if (!currentData?.plans?.length) return;
+      const planOrder = ['MSIT-2579', 'MSIT-2580', 'MSIT-2566', 'MSIT-2570'];
+      const byKey = Object.fromEntries(currentData.plans.map(plan => [plan.key, plan]));
+      const ordered = planOrder.map(key => byKey[key] || { key, name:'', cycles:[] });
+      const rows = [
+        ['SRT TP', ...ordered.flatMap(plan => [plan.key, '', '', '', '', ''])],
+        ['', ...ordered.flatMap(plan => [plan.name, '', '', '', '', ''])],
+        ['Test_Cycle_Name', 'TN Total', 'PASS', 'FAIL', 'Not Tested', 'PASS%', 'Bugs Info', 'NTN Total', 'PASS', 'FAIL', 'Not Tested', 'PASS%', 'Bugs Info', 'NTN PAL Total', 'PASS', 'FAIL', 'Not Tested', 'PASS%', 'Bugs Info', 'NTN OTA Total', 'PASS', 'FAIL', 'Not Tested', 'PASS%', 'Bugs Info'],
+      ];
+      const cycleNames = [];
+      const seenCycleNames = new Set();
+      ordered.forEach(plan => (plan.cycles || []).forEach(cycle => {
+        if (cycle.cycle_name && !seenCycleNames.has(cycle.cycle_name)) {
+          seenCycleNames.add(cycle.cycle_name);
+          cycleNames.push(cycle.cycle_name);
+        }
+      }));
+      const cyclesByPlan = ordered.map(plan => new Map(
+        (plan.cycles || []).map(cycle => [cycle.cycle_name, cycle])
+      ));
+      cycleNames.forEach(cycleName => {
+        rows.push([cycleName, ...cyclesByPlan.flatMap(planCycles => {
+          const cycle = planCycles.get(cycleName);
+          const bugText = (cycle?.bugs_info || []).map(item => `${item.bug_id}(${item.affected_count || 0})`).join(', ');
+          return cycle ? [cycle.total || 0, cycle.passed || 0, cycle.failed || 0, cycle.not_tested || 0, cycle.total ? Number(cycle.pass_percent).toFixed(8) : 0, bugText] : [0, 0, 0, 0, 0, ''];
+        })]);
+      });
+      const csv = '\ufeff' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
+      const now = new Date();
+      const pad = value => String(value).padStart(2, '0');
+      const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+      link.download = `Consolidated_Daily_Executions_${timestamp}.csv`;
+      document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(link.href);
+    }
+    async function loadSummary() {
+      button.disabled = true; downloadButton.disabled = true; overallSummary.style.display = 'none'; plans.innerHTML = '<div class="empty"><div class="loader"></div>Loading latest execution cycles...</div>';
+      try { const response = await fetch('/api/sit-summary?cycles=' + encodeURIComponent(document.getElementById('cycle-count').value)); if (!response.ok) throw new Error('Server returned HTTP ' + response.status); const data = await response.json(); currentData = data; renderOverallSummary(data); plans.innerHTML = (data.plans || []).map(renderPlan).join(''); document.getElementById('updated').textContent = 'Updated ' + (data.generated_at || ''); downloadButton.disabled = !(data.plans || []).some(plan => plan.cycles?.length); }
+      catch (error) { overallSummary.style.display = 'none'; plans.innerHTML = '<p class="error">Unable to load the summary: ' + esc(error.message) + '</p>'; }
+      finally { button.disabled = false; }
+    }
+    button.addEventListener('click', loadSummary); downloadButton.addEventListener('click', downloadCsv); loadSummary();
+  </script>
+</body>
+</html>

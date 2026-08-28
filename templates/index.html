@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIT Execution Dashboard</title>
+  <style>
+    /* ── Design tokens ── */
+    :root {
+      --hdr-bg:        #0d47a1;
+      --hdr-accent:    #1565c0;
+      --green-dark:    #1b5e20;
+      --green-mid:     #2e7d32;
+      --green-light:   #e8f5e9;
+      --red-dark:      #b71c1c;
+      --red-mid:       #c62828;
+      --red-light:     #ffebee;
+      --blue-run:      #0277bd;
+      --blue-run-lt:   #e3f2fd;
+      --orange:        #e65100;
+      --gray-bg:       #eceff1;
+      --gray-border:   #cfd8dc;
+      --card-bg:       #ffffff;
+      --text-main:     #212121;
+      --text-sub:      #546e7a;
+    }
+
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--gray-bg);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    /* ══════════ HEADER ══════════ */
+    header {
+      background: var(--hdr-bg);
+      color: #fff;
+      padding: 0 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.35);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .hdr-inner {
+      max-width: 1800px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .hdr-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: .4px;
+      white-space: nowrap;
+    }
+    .hdr-title span {
+      font-weight: 400;
+      font-size: .9rem;
+      opacity: .65;
+      margin-left: 8px;
+    }
+    .hdr-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .mode-switch {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.3);
+      border-radius: 6px;
+      padding: 4px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,.9);
+      font-size: .8rem;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background .16s, color .16s;
+      white-space: nowrap;
+    }
+    .mode-btn:hover {
+      background: rgba(255,255,255,.14);
+    }
+    .mode-btn.active {
+      background: #ffffff;
+      color: var(--hdr-bg);
+    }
+    .hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: .82rem;
+      flex-shrink: 0;
+    }
+    #last-updated { opacity: .75; white-space: nowrap; }
+    #countdown    { opacity: .65; min-width: 118px; text-align: right; white-space: nowrap; pointer-events: none; }
+
+    #refresh-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.3);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: .82rem;
+      font-family: inherit;
+      transition: background .18s;
+      white-space: nowrap;
+    }
+    #refresh-btn:hover  { background: rgba(255,255,255,.25); }
+    #refresh-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .header-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      padding: 6px 12px;
+      border: 1px solid rgba(255,255,255,.3);
+      border-radius: 5px;
+      color: #fff;
+      background: rgba(255,255,255,.15);
+      font-size: .8rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .header-link:hover { background: rgba(255,255,255,.25); }
+
+    #email-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.3);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: .82rem;
+      font-family: inherit;
+      transition: background .18s;
+      white-space: nowrap;
+    }
+    #email-btn:hover { background: rgba(255,255,255,.25); }
+    #email-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ══════════ MAIN ══════════ */
+    main {
+      max-width: 1800px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    /* ── Consolidated Summary Section ── */
+    #consolidated-section {
+      margin-bottom: 28px;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,.18);
+    }
+    .consolidated-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 20px;
+      background: var(--hdr-bg);
+      color: #fff;
+    }
+    .consolidated-hdr-title { font-size: .92rem; font-weight: 700; letter-spacing: .5px; }
+    .consolidated-hdr-badge { font-size: .73rem; background: rgba(255,255,255,.2); padding: 2px 10px; border-radius: 10px; }
+    #summary-bar {
+      display: flex;
+      background: var(--card-bg);
+      padding: 16px 24px;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0;
+    }
+    .sum-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px 28px;
+      gap: 3px;
+    }
+    .sum-item:not(:last-child) {
+      border-right: 1px solid var(--gray-border);
+    }
+    .sum-lbl {
+      font-size: .7rem;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: var(--text-sub);
+    }
+    .sum-val {
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    #sv-pass { color: var(--green-mid); }
+    #sv-fail { color: var(--red-mid); }
+    #sv-pct  { color: var(--hdr-accent); }
+    .tbl-report-link {
+      display: inline-flex; align-items: center; gap: 4px;
+      color: var(--hdr-accent); font-size: .76rem; font-weight: 600;
+      text-decoration: none; padding: 3px 9px;
+      border: 1px solid var(--hdr-accent); border-radius: 4px;
+      white-space: nowrap; margin-bottom: 4px;
+    }
+    .tbl-report-link:hover { background: var(--blue-run-lt); }
+
+    /* ══════════ GROUP SECTIONS ══════════ */
+    .section-bar-lbl {
+      font-size: .7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .7px; color: var(--text-sub); margin-bottom: 6px;
+    }
+    .group-section   { margin-bottom: 28px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 5px rgba(0,0,0,.11); }
+    .group-hdr       { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; color: #fff; }
+    .group-hdr-ntn-amzn { background: #6a1b9a; }
+    .group-hdr-ntn      { background: #1a237e; }
+    .group-hdr-tn       { background: #1b5e20; }
+    .group-hdr-other    { background: #37474f; }
+    .group-hdr-amazon   { background: #bf360c; }
+    .group-hdr-title { font-size: .92rem; font-weight: 700; letter-spacing: .5px; }
+    .group-hdr-badge { font-size: .73rem; background: rgba(255,255,255,.2); padding: 2px 10px; border-radius: 10px; }
+    .group-mini-sum  { display: flex; flex-wrap: wrap; align-items: center; background: #f8f9fa; border-bottom: 1px solid var(--gray-border); padding: 8px 18px; gap: 0; }
+    .gsum-item       { display: flex; flex-direction: column; align-items: center; padding: 4px 24px; gap: 2px; }
+    .gsum-item:not(:last-child) { border-right: 1px solid var(--gray-border); }
+    .gsum-lbl  { font-size: .62rem; text-transform: uppercase; letter-spacing: .5px; color: var(--text-sub); }
+    .gsum-val  { font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
+    .gsum-pass { color: var(--green-mid); }
+    .gsum-fail { color: var(--red-mid); }
+    .gsum-pct  { color: var(--hdr-accent); }
+
+    /* ══════════ TABLE ══════════ */
+    .server-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card-bg);
+      table-layout: fixed;
+    }
+    /* ── Column widths (12 columns) ── */
+    .server-table th:nth-child(1)  { width:  3%; text-align: center; } /* Include in Summary */
+    .server-table th:nth-child(2)  { width: 15%; } /* Test Suite Name  */
+    .server-table th:nth-child(3)  { width:  7%; } /* Host             */
+    .server-table th:nth-child(4)  { width:  6%; } /* Date             */
+    .server-table th:nth-child(5)  { width:  8%; } /* Status           */
+    .server-table th:nth-child(6)  { width:  8%; } /* TC Attempted     */
+    .server-table th:nth-child(7)  { width:  7%; } /* Total Executed   */
+    .server-table th:nth-child(8)  { width:  5%; } /* Fail             */
+    .server-table th:nth-child(9)  { width:  5%; } /* Pass             */
+    .server-table th:nth-child(10) { width:  9%; } /* Pass Rate        */
+    .server-table th:nth-child(11) { width: 16%; } /* Bugs Info        */
+    .server-table th:nth-child(12) { width: 11%; } /* Notes            */
+    .server-table thead tr {
+      background: #455a64;
+      color: #fff;
+    }
+    .server-table th {
+      padding: 10px 10px;
+      text-align: left;
+      font-size: .74rem;
+      text-transform: uppercase;
+      letter-spacing: .55px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .server-table td {
+      padding: 10px 10px;
+      font-size: .88rem;
+      border-bottom: 1px solid var(--gray-border);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .server-table tbody tr:last-child td { border-bottom: none; }
+    .server-table tbody tr:hover { background: #f5f7fa; }
+    .tbl-setup-name { font-weight: 700; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tbl-host  { color: var(--text-sub); font-size: .8rem; margin-top: 2px; }
+    .tbl-path  { color: var(--text-sub); font-size: .72rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tbl-num-pass  { color: var(--green-dark); font-weight: 700; font-size: 1.05rem; }
+    .tbl-num-fail  { color: var(--red-dark);   font-weight: 700; font-size: 1.05rem; }
+    .tbl-num-total { font-weight: 600; }
+    .tbl-prog { display: flex; align-items: center; gap: 6px; }
+    .tbl-prog-track { flex: 1; height: 7px; background: #ffcdd2; border-radius: 4px; overflow: hidden; }
+    .tbl-prog-fill  { height: 100%; border-radius: 4px; transition: width .55s ease; }
+    .tbl-prog-pct   { font-weight: 700; font-size: .88rem; min-width: 44px; text-align: right; }
+    .tbl-note-err   { color: var(--red-dark); font-size: .76rem; }
+    .tbl-note-run     { color: var(--blue-run);  font-size: .76rem; }
+    .tbl-note-waiting { color: var(--text-sub);  font-size: .76rem; }
+    .tbl-bugs-cell, .tbl-notes-cell { white-space: normal; }
+    .tbl-bug-line { font-size: .76rem; line-height: 1.35; }
+    .tbl-bug-line + .tbl-bug-line { margin-top: 4px; }
+    .tbl-bug-case { font-weight: 700; color: var(--text-main); }
+    .tbl-bug-link {
+      font-weight: 700; color: var(--hdr-accent);
+      text-decoration: none;
+    }
+    .tbl-bug-link:hover { text-decoration: underline; }
+    .suite-chk { width: 16px; height: 16px; cursor: pointer; accent-color: var(--hdr-accent); display: block; margin: 0 auto; }
+    .tbl-chk-cell { text-align: center; padding: 10px 4px !important; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card-bg);
+      border-radius: 8px;
+      box-shadow: 0 1px 5px rgba(0,0,0,.11);
+      overflow: hidden;
+      transition: box-shadow .2s, transform .15s;
+    }
+    .card:hover { box-shadow: 0 4px 14px rgba(0,0,0,.15); transform: translateY(-1px); }
+
+    .card-hdr {
+      padding: 15px 18px 13px;
+      border-bottom: 1px solid var(--gray-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .card-name { font-size: .98rem; font-weight: 600; }
+    .card-host { font-size: .76rem; color: var(--text-sub); margin-top: 3px; }
+    .card-path { font-size: .7rem;  color: var(--text-sub); margin-top: 2px; word-break: break-all; }
+
+    /* Status badge */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .3px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .badge-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .b-completed { background: var(--green-light);  color: var(--green-dark); }
+    .b-running     { background: var(--blue-run-lt); color: var(--blue-run); }
+    .b-not-started { background: #fff8e1;           color: #e65100; }
+    .b-error       { background: var(--red-light);   color: var(--red-dark); }
+    .b-unknown     { background: #f5f5f5;            color: #757575; }
+    .b-running .badge-dot { animation: pulse 1.2s ease-in-out infinite; }
+
+    @keyframes pulse {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:.35; transform:scale(.75); }
+    }
+
+    /* Card body */
+    .card-body { padding: 15px 18px; }
+
+    .stats-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      flex: 1;
+      text-align: center;
+      padding: 9px 6px;
+      border-radius: 6px;
+      background: #f5f5f5;
+    }
+    .sb-pass { background: var(--green-light); }
+    .sb-fail { background: var(--red-light); }
+    .stat-num {
+      font-size: 1.65rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .sb-pass .stat-num { color: var(--green-dark); }
+    .sb-fail .stat-num { color: var(--red-dark); }
+    .sb-total .stat-num { color: var(--text-main); }
+    .stat-lbl {
+      font-size: .68rem;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: var(--text-sub);
+      margin-top: 4px;
+    }
+
+    /* Progress */
+    .prog-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      font-size: .78rem;
+    }
+    .prog-lbl { color: var(--text-sub); }
+    .prog-pct { font-weight: 700; font-size: .98rem; }
+    .prog-track {
+      height: 8px;
+      background: #ffcdd2;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width .55s ease;
+    }
+    .pf-high { background: var(--green-mid); }
+    .pf-mid  { background: #fb8c00; }
+    .pf-low  { background: var(--red-mid); }
+
+    /* Footer strips */
+    .card-error-strip {
+      padding: 9px 18px;
+      font-size: .78rem;
+      color: var(--red-dark);
+      background: var(--red-light);
+      border-top: 1px solid #ffcdd2;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      word-break: break-word;
+    }
+    .card-run-strip {
+      padding: 8px 18px;
+      font-size: .76rem;
+      color: var(--blue-run);
+      background: var(--blue-run-lt);
+      border-top: 1px solid #bbdefb;
+    }
+
+    /* Full-page messages */
+    .full-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 80px 24px;
+      color: var(--text-sub);
+    }
+    .full-msg .icon { font-size: 3rem; margin-bottom: 14px; }
+    .full-msg h2 { font-size: 1.15rem; font-weight: 500; line-height: 1.6; }
+
+    .loader {
+      width: 34px; height: 34px;
+      border: 4px solid #e0e0e0;
+      border-top-color: var(--hdr-accent);
+      border-radius: 50%;
+      animation: spin .75s linear infinite;
+      margin: 0 auto 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      main { padding: 8px; }
+      .hdr-inner { height: 56px; }
+      .hdr-title { font-size: 1.05rem; }
+      .hdr-title span { display: none; }
+      .hdr-left { gap: 8px; }
+      .mode-btn { padding: 6px 8px; font-size: .75rem; }
+      .sum-item { padding: 4px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════ HEADER ════════════ -->
+<header>
+  <div class="hdr-inner">
+    <div class="hdr-left">
+      <div class="hdr-title">
+        SIT Execution Dashboard
+        <span id="dash-subtitle">— Run-time Dashboard</span>
+      </div>
+      <div class="mode-switch" role="tablist" aria-label="Dashboard View">
+        <button id="btn-runtime" class="mode-btn active" type="button" onclick="setDashboardView('runtime')">Run-time Dashboard</button>
+        <button id="btn-jenkins" class="mode-btn" type="button" onclick="setDashboardView('jenkins')">Last Jenkins Run</button>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <span id="last-updated"></span>
+      <a class="header-link" href="/sit-summary">Daily SIT Summary</a>
+      <button id="email-btn" type="button" onclick="sendDashboardEmail()">
+        <span id="ei">✉</span><span id="email-btn-label"> Email Dashboard</span>
+      </button>
+      <button id="refresh-btn" onclick="fetchStatus(currentViewMode)">
+        <span id="ri">↻</span> Refresh
+      </button>
+      <span id="countdown"></span>
+    </div>
+  </div>
+</header>
+
+<!-- ════════════ MAIN ════════════ -->
+<main>
+
+  <!-- Consolidated Overall Summary -->
+  <div id="consolidated-section" style="display:none;">
+    <div class="consolidated-hdr">
+      <span class="consolidated-hdr-title">📊 PAL Consolidated Summary</span>
+      <span class="consolidated-hdr-badge" id="sv-setup-badge">0 PAL Test Suites</span>
+    </div>
+    <div id="summary-bar">
+      <div class="sum-item">
+        <span class="sum-lbl">PAL Test Suites</span>
+        <span class="sum-val" id="sv-setups">0</span>
+      </div>
+      <div class="sum-item">
+        <span class="sum-lbl">Total Tests</span>
+        <span class="sum-val" id="sv-total">0</span>
+      </div>
+      <div class="sum-item">
+        <span class="sum-lbl">Pass</span>
+        <span class="sum-val" id="sv-pass">0</span>
+      </div>
+      <div class="sum-item">
+        <span class="sum-lbl">Fail</span>
+        <span class="sum-val" id="sv-fail">0</span>
+      </div>
+      <div class="sum-item">
+        <span class="sum-lbl">Overall Pass Rate</span>
+        <span class="sum-val" id="sv-pct">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Amazon Setups Execution Summary (rendered by JS) -->
+  <div id="amazon-section"></div>
+
+  <!-- NTN / TN / Other group sections rendered by JS -->
+  <div id="page-groups"></div>
+
+  <!-- Loading / empty / error placeholder -->
+  <div id="server-msg">
+    <div class="full-msg">
+      <div class="loader"></div>
+      <h2>Loading execution data…</h2>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  /* ── State ── */
+  let refreshInterval  = 30;
+  let countdownVal     = 0;
+  let cdTimer          = null;
+  let rfTimer          = null;
+  let currentServers   = [];          // latest server list from API
+  let currentViewMode  = localStorage.getItem('dashboard_view_mode') || 'runtime';
+  const suiteChecked   = {};          // { [name]: boolean } — persists across refreshes
+
+  function normalizeMode(mode) {
+    return String(mode || '').toLowerCase() === 'jenkins' ? 'jenkins' : 'runtime';
+  }
+
+  function currentViewLabel() {
+    return currentViewMode === 'jenkins' ? 'Last Jenkins Run' : 'Run-time Dashboard';
+  }
+
+  function applyModeUI() {
+    const runtimeBtn = document.getElementById('btn-runtime');
+    const jenkinsBtn = document.getElementById('btn-jenkins');
+    const subtitle = document.getElementById('dash-subtitle');
+    const isJenkins = currentViewMode === 'jenkins';
+    runtimeBtn.classList.toggle('active', !isJenkins);
+    jenkinsBtn.classList.toggle('active', isJenkins);
+    subtitle.textContent = `— ${currentViewLabel()}`;
+  }
+
+  function setDashboardView(mode) {
+    const nextMode = normalizeMode(mode);
+    if (nextMode === currentViewMode) return;
+    currentViewMode = nextMode;
+    localStorage.setItem('dashboard_view_mode', currentViewMode);
+    applyModeUI();
+    fetchStatus(currentViewMode);
+  }
+
+  /* ── Helpers ── */
+  function esc(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function pctClass(pct) {
+    if (pct >= 90) return 'pf-high';
+    if (pct >= 70) return 'pf-mid';
+    return 'pf-low';
+  }
+  function pctColor(pct) {
+    if (pct >= 90) return 'var(--green-mid)';
+    if (pct >= 70) return '#e65100';
+    return 'var(--red-mid)';
+  }
+
+  /* ── Countdown ── */
+  function startCountdown() {
+    clearInterval(cdTimer);
+    countdownVal = refreshInterval;
+    tick();
+    cdTimer = setInterval(() => { countdownVal--; tick(); if (countdownVal <= 0) clearInterval(cdTimer); }, 1000);
+  }
+  function tick() {
+    document.getElementById('countdown').textContent =
+      countdownVal > 0 ? `Auto-refresh in ${countdownVal}s` : '';
+  }
+
+  /* ── Schedule next refresh ── */
+  function scheduleNext() {
+    clearTimeout(rfTimer);
+    startCountdown();
+    rfTimer = setTimeout(fetchStatus, refreshInterval * 1000);
+  }
+
+  /* ── Loading state ── */
+  function setLoading(on) {
+    const btn = document.getElementById('refresh-btn');
+    const ri  = document.getElementById('ri');
+    btn.disabled = on;
+    ri.style.display    = on ? 'inline-block' : '';
+    ri.style.animation  = on ? 'spin .75s linear infinite' : '';
+  }
+
+  function setEmailLoading(on) {
+    const btn = document.getElementById('email-btn');
+    const icon = document.getElementById('ei');
+    const label = document.getElementById('email-btn-label');
+    btn.disabled = on;
+    icon.style.display = on ? 'inline-block' : '';
+    icon.style.animation = on ? 'spin .75s linear infinite' : '';
+    label.textContent = on ? ' Sending…' : ' Email Dashboard';
+  }
+
+  async function sendDashboardEmail() {
+    if (!Array.isArray(currentServers) || currentServers.length === 0) {
+      window.alert('Dashboard data is not loaded yet. Please refresh and try again.');
+      return;
+    }
+
+    setEmailLoading(true);
+    try {
+      const resp = await fetch('/api/email-dashboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: currentViewMode,
+          servers: currentServers,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || data.ok === false) {
+        throw new Error(data.error || `Server returned HTTP ${resp.status}`);
+      }
+
+      if ((data.failed_count || 0) > 0) {
+        const firstFailure = Array.isArray(data.failed_recipients) && data.failed_recipients.length
+          ? `\nFirst failure: ${data.failed_recipients[0].recipient} -> ${data.failed_recipients[0].reason}`
+          : '';
+        window.alert(
+          `Email sent partially.\nDelivered: ${data.sent_count}/${data.recipient_count}` +
+          `\nAttachment: ${data.snapshot_attachment_name}${firstFailure}`
+        );
+      } else {
+        window.alert(
+          `Email sent successfully to ${data.sent_count} recipient(s).` +
+          `\nAttachment: ${data.snapshot_attachment_name}`
+        );
+      }
+    } catch (err) {
+      window.alert(`Failed to send dashboard email: ${err.message}`);
+    } finally {
+      setEmailLoading(false);
+    }
+  }
+
+  /* ── Render a single table row ── */
+  function renderRow(s) {
+    /* Badge */
+    let badgeCls, badgeTxt;
+    if (s.status === 'error') {
+      badgeCls = 'b-error'; badgeTxt = 'ERROR';
+    } else if (s.execution_state === 'completed') {
+      badgeCls = 'b-completed'; badgeTxt = 'COMPLETED';
+    } else if (s.execution_state === 'running') {
+      badgeCls = 'b-running'; badgeTxt = 'RUNNING';
+    } else if (s.execution_state === 'not_started') {
+      badgeCls = 'b-not-started'; badgeTxt = 'NOT STARTED';
+    } else {
+      badgeCls = 'b-unknown'; badgeTxt = 'UNKNOWN';
+    }
+    const badge = `<span class="badge ${badgeCls}"><span class="badge-dot"></span>${badgeTxt}</span>`;
+
+    /* Pass / Fail / Total cells */
+    const passCell    = s.total > 0 ? `<span class="tbl-num-pass">${s.passed}</span>`  : '—';
+    const failCell    = s.total > 0 ? `<span class="tbl-num-fail">${s.failed}</span>`  : '—';
+    const totalCell   = s.total > 0 ? `<span class="tbl-num-total">${s.total}</span>` : '—';
+    const plannedCell = s.planned > 0 ? `<span class="tbl-num-total">${s.planned}</span>` : '';
+
+    /* Pass-rate bar */
+    let rateCell = '—';
+    if (s.total > 0) {
+      const barW = Math.min(100, s.pass_percent);
+      rateCell = `
+        <div class="tbl-prog">
+          <div class="tbl-prog-track">
+            <div class="tbl-prog-fill ${pctClass(s.pass_percent)}" style="width:${barW}%"></div>
+          </div>
+          <span class="tbl-prog-pct" style="color:${pctColor(s.pass_percent)}">${s.pass_percent}%</span>
+        </div>`;
+    }
+
+    /* Notes cell */
+    let noteCell = '';
+    if (s.html_report) {
+      noteCell += `<a class="tbl-report-link" href="/report/${encodeURIComponent(s.name)}?mode=${encodeURIComponent(currentViewMode)}" target="_blank">📄 View Report</a>`;
+    }
+    if (s.error) {
+      noteCell += `${noteCell ? '<br>' : ''}<span class="tbl-note-err">⚠ ${esc(s.error)}</span>`;
+    } else if (s.execution_state === 'not_started') {
+      noteCell += `${noteCell ? '<br>' : ''}<span class="tbl-note-waiting">⏳ Execution not started yet</span>`;
+    } else if (s.execution_state === 'running') {
+      const runNote = s.xml_count > 0
+        ? `<span class="tbl-note-run">⟳ Live · ${s.xml_count} XML file${s.xml_count !== 1 ? 's' : ''}</span>`
+        : `<span class="tbl-note-run">⟳ Waiting for result files…</span>`;
+      noteCell += `${noteCell ? '<br>' : ''}${runNote}`;
+    }
+
+    /* Bugs Info cell — grouped by bug ID, shows CSDMS-xxx(N) as a JIRA link */
+    const jiraBase = 'https://alm.radisys.com/jira';
+    let bugCell = '—';
+    if (Array.isArray(s.bugs_info) && s.bugs_info.length) {
+      bugCell = `<div class="tbl-bugs-cell">${s.bugs_info.map(item => {
+        const bugId  = esc(item.bug_id || '');
+        const cnt    = item.affected_count || 1;
+        const tcList = Array.isArray(item.tc_ids) ? item.tc_ids.map(esc).join(', ') : '';
+        const title  = tcList ? 'Affected failed TCs: ' + tcList : '';
+        const href   = jiraBase + '/browse/' + encodeURIComponent(item.bug_id || '');
+        return `<div class="tbl-bug-line"><a class="tbl-bug-link" href="${href}" target="_blank" title="${title}">${bugId}(${cnt})</a></div>`;
+      }).join('')}</div>`;
+    } else if (s.bugs_error && Array.isArray(s.failed_msit_ids) && s.failed_msit_ids.length) {
+      bugCell = `<span class="tbl-note-err">⚠ ${esc(s.bugs_error)}</span>`;
+    } else if (s.execution_state === 'completed' && Array.isArray(s.failed_msit_ids) && s.failed_msit_ids.length) {
+      bugCell = `<span class="tbl-note-waiting">No linked bugs</span>`;
+    }
+
+    const chk = isChecked(s.name);
+    return `
+      <tr>
+        <td class="tbl-chk-cell">
+          <input type="checkbox" class="suite-chk"
+            data-name="${esc(s.name)}"
+            ${chk ? 'checked' : ''}
+            title="Include in PAL Consolidated Summary"
+            onchange="onSuiteCheck(this)">
+        </td>
+        <td>
+          <div class="tbl-setup-name">${esc(s.name)}</div>
+          <div class="tbl-path">${esc(s.logs_path)}</div>
+        </td>
+        <td><div class="tbl-host">${esc(s.host)}</div></td>
+        <td>${esc(s.execution_date || '\u2014')}</td>
+        <td>${badge}</td>
+        <td>${plannedCell}</td>
+        <td>${totalCell}</td>
+        <td>${failCell}</td>
+        <td>${passCell}</td>
+        <td>${rateCell}</td>
+        <td>${bugCell}</td>
+        <td><div class="tbl-notes-cell">${noteCell || '—'}</div></td>
+      </tr>`;
+  }
+
+  /* ── Classify a server as ntn_amzn / ntn / tn / other ── */
+  function classifyServer(name) {
+    const u = name.toUpperCase();
+    if (u.includes('NTN_AMZN_SUITE')) return 'ntn_amzn';
+    if (u.includes('NTN')) return 'ntn';
+    if (/_TN_/i.test(name))  return 'tn';
+    return 'other';
+  }
+
+  function groupServers(servers) {
+    const groups = { ntn_amzn: [], ntn: [], tn: [], other: [] };
+    servers.forEach(s => groups[classifyServer(s.name)].push(s));
+    return groups;
+  }
+
+  /* ── Group mini-summary strip ── */
+  function renderGroupMiniSummary(servers) {
+    const totPass  = servers.reduce((a, s) => a + (s.passed || 0), 0);
+    const totFail  = servers.reduce((a, s) => a + (s.failed || 0), 0);
+    const totTotal = servers.reduce((a, s) => a + (s.total  || 0), 0);
+    const pct = totTotal > 0 ? ((totPass / totTotal) * 100).toFixed(1) + '%' : '—';
+    return `
+      <div class="group-mini-sum">
+        <div class="gsum-item"><span class="gsum-lbl">Test Suites</span><span class="gsum-val">${servers.length}</span></div>
+        <div class="gsum-item"><span class="gsum-lbl">Total Tests</span><span class="gsum-val">${totTotal || '—'}</span></div>
+        <div class="gsum-item"><span class="gsum-lbl">Pass</span><span class="gsum-val gsum-pass">${totPass || '—'}</span></div>
+        <div class="gsum-item"><span class="gsum-lbl">Fail</span><span class="gsum-val gsum-fail">${totFail || '—'}</span></div>
+        <div class="gsum-item"><span class="gsum-lbl">Pass Rate</span><span class="gsum-val gsum-pct">${pct}</span></div>
+      </div>`;
+  }
+
+  const GROUP_META = {
+    ntn_amzn: { title: '🟣 AMAZON NTN PAL & OTA', cls: 'group-hdr-ntn-amzn' },
+    ntn:      { title: '🔵 NTN Test Suites',      cls: 'group-hdr-ntn'      },
+    tn:       { title: '🟢 TN Test Suites',       cls: 'group-hdr-tn'       },
+    other:    { title: '⚙️ Other Test Suites',    cls: 'group-hdr-other'    },
+  };
+
+  /* ── Render Amazon-specific execution summary section ── */
+  function renderAmazonSection(servers) {
+    const amz = servers.filter(s => s.name.toUpperCase().startsWith('AMAZON'));
+    if (amz.length === 0) return '';
+    return `
+      <div class="group-section">
+        <div class="group-hdr group-hdr-amazon">
+          <span class="group-hdr-title">🟠 Amazon Test Suites — Execution Summary</span>
+          <span class="group-hdr-badge">${amz.length} Test Suite${amz.length !== 1 ? 's' : ''}</span>
+        </div>
+        ${renderGroupMiniSummary(amz)}
+        <table class="server-table">
+          <thead><tr>
+            <th title="Include in PAL Consolidated Summary">✔</th>
+            <th>Test Suite Name</th><th>Host</th><th>Date</th><th>Status</th>
+            <th>Total TC Attempted</th><th>Total Executed</th><th>Fail</th><th>Pass</th>
+            <th>Pass Rate</th><th>Bugs Info</th><th>Notes</th>
+          </tr></thead>
+          <tbody>${amz.map(renderRow).join('')}</tbody>
+        </table>
+      </div>`;
+  }
+
+  /* ── Render a full group section ── */
+  function renderGroupSection(key, servers) {
+    if (servers.length === 0) return '';
+    const meta = GROUP_META[key];
+    return `
+      <div class="group-section">
+        <div class="group-hdr ${meta.cls}">
+          <span class="group-hdr-title">${meta.title}</span>
+          <span class="group-hdr-badge">${servers.length} Test Suite${servers.length !== 1 ? 's' : ''}</span>
+        </div>
+        ${renderGroupMiniSummary(servers)}
+        <table class="server-table">
+          <thead><tr>
+            <th title="Include in PAL Consolidated Summary">✔</th>
+            <th>Test Suite Name</th><th>Host</th><th>Date</th><th>Status</th>
+            <th>Total TC Attempted</th><th>Total Executed</th><th>Fail</th><th>Pass</th>
+            <th>Pass Rate</th><th>Bugs Info</th><th>Notes</th>
+          </tr></thead>
+          <tbody>${servers.map(renderRow).join('')}</tbody>
+        </table>
+      </div>`;
+  }
+
+  /* ── Checkbox helpers ── */
+  /* FlexRAN OTA suites are unchecked by default */
+  const PAL_EXCLUDE = new Set(['X86_FlexRAN_OTA_SUITE_GUI', 'X86_FlexRAN_OTA_SUITE_CLI']);
+
+  function isChecked(name) {
+    return name in suiteChecked ? suiteChecked[name] : !PAL_EXCLUDE.has(name);
+  }
+
+  function onSuiteCheck(el) {
+    suiteChecked[el.dataset.name] = el.checked;
+    recomputeSummary();
+  }
+
+  function recomputeSummary() {
+    const included = currentServers.filter(s => isChecked(s.name));
+    updateSummary(included);
+  }
+
+  /* ── Update consolidated summary bar ── */
+  function updateSummary(palSrv) {
+    const totPass  = palSrv.reduce((a, s) => a + (s.passed || 0), 0);
+    const totFail  = palSrv.reduce((a, s) => a + (s.failed || 0), 0);
+    const totTotal = palSrv.reduce((a, s) => a + (s.total  || 0), 0);
+    const pct = totTotal > 0 ? ((totPass / totTotal) * 100).toFixed(1) + '%' : '—';
+    document.getElementById('sv-setups').textContent      = palSrv.length;
+    document.getElementById('sv-total').textContent       = totTotal || '—';
+    document.getElementById('sv-pass').textContent        = totPass  || '—';
+    document.getElementById('sv-fail').textContent        = totFail  || '—';
+    document.getElementById('sv-pct').textContent         = pct;
+    document.getElementById('sv-setup-badge').textContent = `${palSrv.length} PAL Test Suite${palSrv.length !== 1 ? 's' : ''}`;
+    document.getElementById('consolidated-section').style.display = 'block';
+  }
+
+  /* ── Main fetch ── */
+  async function fetchStatus(modeOverride = null) {
+    currentViewMode = normalizeMode(modeOverride || currentViewMode);
+    localStorage.setItem('dashboard_view_mode', currentViewMode);
+    applyModeUI();
+
+    setLoading(true);
+    clearTimeout(rfTimer);
+    clearInterval(cdTimer);
+    document.getElementById('countdown').textContent = '';
+
+    try {
+      const resp = await fetch(`/api/status?mode=${encodeURIComponent(currentViewMode)}`);
+      if (!resp.ok) throw new Error(`Server returned HTTP ${resp.status}`);
+      const data = await resp.json();
+
+      if (data.error) throw new Error(data.error);
+
+      currentViewMode = normalizeMode(data.mode || currentViewMode);
+      localStorage.setItem('dashboard_view_mode', currentViewMode);
+      applyModeUI();
+
+      const servers = data.servers || [];
+      refreshInterval = data.refresh_interval || 30;
+
+      if (servers.length === 0) {
+        document.getElementById('consolidated-section').style.display = 'none';
+        document.getElementById('amazon-section').innerHTML = '';
+        document.getElementById('page-groups').innerHTML = '';
+        document.getElementById('server-msg').style.display = '';
+        document.getElementById('server-msg').innerHTML = `<div class="full-msg">
+          <div class="icon">📋</div>
+          <h2>No servers configured.<br>Add entries to <strong>config.json</strong>.</h2>
+        </div>`;
+      } else {
+        currentServers = servers;
+        /* Initialise checkbox state for any suite not yet seen (preserves user choices on refresh) */
+        servers.forEach(s => { if (!(s.name in suiteChecked)) suiteChecked[s.name] = !PAL_EXCLUDE.has(s.name); });
+        document.getElementById('amazon-section').innerHTML = renderAmazonSection(servers);
+        const nonAmazon = servers.filter(s => !s.name.toUpperCase().startsWith('AMAZON'));
+        const groups = groupServers(nonAmazon);
+        document.getElementById('page-groups').innerHTML =
+          renderGroupSection('ntn_amzn', groups.ntn_amzn) +
+          renderGroupSection('ntn',      groups.ntn)      +
+          renderGroupSection('tn',       groups.tn)       +
+          renderGroupSection('other',    groups.other);
+        document.getElementById('server-msg').style.display = 'none';
+        recomputeSummary();
+      }
+
+      document.getElementById('last-updated').textContent =
+        `${currentViewLabel()} · Updated: ` + new Date().toLocaleTimeString();
+
+    } catch (err) {
+      document.getElementById('server-msg').style.display = '';
+      document.getElementById('consolidated-section').style.display = 'none';
+      document.getElementById('amazon-section').innerHTML = '';
+      document.getElementById('page-groups').innerHTML = '';
+      document.getElementById('server-msg').innerHTML = `
+        <div class="full-msg">
+          <div class="icon">⚠️</div>
+          <h2>Failed to load data<br>
+            <small style="color:#9e9e9e;font-size:.78rem">${esc(err.message)}</small>
+          </h2>
+        </div>`;
+    } finally {
+      setLoading(false);
+      scheduleNext();
+    }
+  }
+
+  /* ── Boot ── */
+  currentViewMode = normalizeMode(currentViewMode);
+  applyModeUI();
+  fetchStatus(currentViewMode);
+</script>
+
+</body>
+</html>

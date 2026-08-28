@@ -1,0 +1,15 @@
+*.log
+venv/
+__pycache__/
+*.pyc
+*.pyc
+venv/
+.venv/
+*.log
+*.log
+*.log
+venv/
+.venv/
+__pycache__/
+*.pyc
+snapshot

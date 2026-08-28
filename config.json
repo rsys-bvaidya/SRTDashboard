@@ -1,0 +1,168 @@
+{
+  "servers": [
+   {
+      "name": "NXP_OTA_1_NTN_AMZN_SUITE",
+      "host": "172.27.2.216",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/NXP_NTN_OTA",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/NXP_NTN_OTA_Jenkins"
+    },   
+    {
+      "name": "NXP_PAL_2_NTN_AMZN_SUITE",
+      "host": "172.27.2.47",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/NXP_Setup2",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/NXP_Setup2_Jenkins"      
+
+    },   
+    {
+      "name": "NXP_PAL_1_NTN_SUITE",
+      "host": "172.27.2.17",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/NXP_PAL_NTN",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/NXP_PAL_NTN_Jenkins"
+    },         
+    {
+      "name": "X86_PAL_NTN_HO_SUITE",
+      "host": "172.27.5.58",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/x86_HO_Setup_NTN",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/x86_HO_Setup_NTN_Jenkins"
+    },
+    {
+      "name": "X86_PAL_NTN_REG1_SUITE",
+      "host": "172.27.2.194",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/Regression_SETUP_NTN",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/Regression_SETUP_NTN_Jenkins"
+    }, 
+    {
+      "name": "X86_PAL_NTN_REG2_SUITE",
+      "host": "172.27.2.197",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/Regression2_Setup_NTN",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/Regression2_Setup_NTN_Jenkins"
+    }, 
+    {
+      "name": "X86_PAL_NTN_PnS_SUITE",
+      "host": "172.27.2.194",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/PnS_NTN_SETUP",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/PnS_NTN_SETUP_Jenkins"
+    },
+    {
+      "name": "X86_PAL_NTN_UESTACK_SUITE",
+      "host": "172.27.2.111",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/uestack",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/uestack_Jenkins"
+    },
+    {
+      "name": "NXP_PAL_TN_1_SUITE",
+      "host": "172.27.2.17",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/NXP_SHM",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/NXP_SHM_Jenkins"
+    },
+    {
+      "name": "X86_PAL_TN_SANITY_SUITE",
+      "host": "172.27.2.83",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/MySITSetup",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/MySITSetup_Jenkins"
+    },
+    {
+      "name": "X86_PAL_TN_REG1_SUITE",
+      "host": "172.27.2.194",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/Regression_SETUP",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/Regression_SETUP_Jenkins"
+    },    
+    {
+      "name": "X86_PAL_TN_REG2_SUITE",
+      "host": "172.27.2.197",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/Regression2_Setup",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/Regression2_Setup_Jenkins"
+    },
+    {
+      "name": "X86_PAL_TN_HO_SUITE",
+      "host": "172.27.5.58",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/x86_HO_Setup",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/x86_HO_Setup_Jenkins"
+    },
+    {
+      "name": "X86_PAL_TN_PnS_SUITE",
+      "host": "172.27.2.194",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/PnS_SETUP",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/PnS_SETUP_Jenkins"
+    },
+    {
+      "name": "X86_PAL_TN_NSA_SUITE",
+      "host": "172.27.5.58",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/CI_BUILD/AGENT/scripts/SASuite/Logs",
+      "Jenkins_logs_path": "/home/labadmin/CI_BUILD/AGENT/scripts/SASuite/Logs_Jenkins"
+    },
+    {
+      "name": "X86_PAL_TN_IAB_SUITE",
+      "host": "172.27.2.111",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/SIT_IAB",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/SIT_IAB_Jenkins"
+    },
+    {
+      "name": "X86_FlexRAN_OTA_SUITE_GUI",
+      "host": "172.27.5.61",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/FLEX_OTA",
+      "Jenkins_logs_path": "/home/labadmin/opt/RAFT_DB/latest_report/FLEX_OTA_Jenkins"
+    },
+    {
+      "name": "X86_FlexRAN_OTA_SUITE_CLI",
+      "host": "172.27.2.50",
+      "port": 22,
+      "username": "root",
+      "password": "root123",
+      "logs_path": "/root/Automation/Logs_daily",
+      "Jenkins_logs_path": "/root/Automation/Logs_daily_Jenkins"
+    }
+  ],
+  "refresh_interval": 3600
+}
