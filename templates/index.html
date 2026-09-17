@@ -170,7 +170,7 @@
     }
 
     /* ── Consolidated Summary Section ── */
-    #consolidated-section {
+    .consolidated-section {
       margin-bottom: 28px;
       border-radius: 8px;
       overflow: hidden;
@@ -184,9 +184,10 @@
       background: var(--hdr-bg);
       color: #fff;
     }
-    .consolidated-hdr-title { font-size: .92rem; font-weight: 700; letter-spacing: .5px; }
+    .consolidated-hdr-main { display: flex; align-items: center; gap: 10px; }
+    .consolidated-hdr-title { font-size: calc(.92rem + 2px); font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
     .consolidated-hdr-badge { font-size: .73rem; background: rgba(255,255,255,.2); padding: 2px 10px; border-radius: 10px; }
-    #summary-bar {
+    .summary-bar {
       display: flex;
       background: var(--card-bg);
       padding: 16px 24px;
@@ -218,6 +219,18 @@
     #sv-pass { color: var(--green-mid); }
     #sv-fail { color: var(--red-mid); }
     #sv-pct  { color: var(--hdr-accent); }
+    #ota-sv-pass { color: var(--green-mid); }
+    #ota-sv-fail { color: var(--red-mid); }
+    #ota-sv-pct  { color: var(--hdr-accent); }
+    .summary-tree { padding: 14px 16px 2px; background: #f4f6f8; border-top: 1px solid var(--gray-border); }
+    .tree-branch { position: relative; margin: 0 0 18px 18px; padding-left: 20px; border-left: 2px solid #b0bec5; }
+    .tree-branch::before { content: ''; position: absolute; top: 20px; left: -2px; width: 20px; border-top: 2px solid #b0bec5; }
+    .tree-branch-title { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: #455a64; color: #fff; font-size: calc(.86rem + 2px); font-weight: 700; text-transform: uppercase; }
+    .tree-branch > .group-mini-sum { border: 1px solid var(--gray-border); border-top: 0; }
+    .tree-children { margin: 12px 0 0 22px; }
+    .tree-leaf { position: relative; margin-bottom: 12px; }
+    .tree-leaf::before { content: ''; position: absolute; top: 20px; left: -22px; width: 22px; border-top: 2px solid #b0bec5; }
+    .tree-leaf .group-section { margin-bottom: 0; }
     .tbl-report-link {
       display: inline-flex; align-items: center; gap: 4px;
       color: var(--hdr-accent); font-size: .76rem; font-weight: 600;
@@ -234,12 +247,23 @@
     }
     .group-section   { margin-bottom: 28px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 5px rgba(0,0,0,.11); }
     .group-hdr       { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; color: #fff; }
+    .group-hdr-main  { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .group-toggle {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; flex: 0 0 26px;
+      border: 1px solid rgba(255,255,255,.55); border-radius: 4px;
+      background: rgba(255,255,255,.12); color: #fff;
+      font: inherit; font-size: .78rem; cursor: pointer;
+    }
+    .group-toggle:hover { background: rgba(255,255,255,.25); }
+    .group-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     .group-hdr-ntn-amzn { background: #6a1b9a; }
     .group-hdr-ntn      { background: #1a237e; }
     .group-hdr-tn       { background: #1b5e20; }
     .group-hdr-other    { background: #37474f; }
     .group-hdr-amazon   { background: #bf360c; }
-    .group-hdr-title { font-size: .92rem; font-weight: 700; letter-spacing: .5px; }
+    .group-hdr-ota      { background: #1b5e20; }
+    .group-hdr-title { font-size: calc(.92rem + 2px); font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
     .group-hdr-badge { font-size: .73rem; background: rgba(255,255,255,.2); padding: 2px 10px; border-radius: 10px; }
     .group-mini-sum  { display: flex; flex-wrap: wrap; align-items: center; background: #f8f9fa; border-bottom: 1px solid var(--gray-border); padding: 8px 18px; gap: 0; }
     .gsum-item       { display: flex; flex-direction: column; align-items: center; padding: 4px 24px; gap: 2px; }
@@ -277,7 +301,7 @@
     .server-table th {
       padding: 10px 10px;
       text-align: left;
-      font-size: .74rem;
+      font-size: calc(.88rem + 2px);
       text-transform: uppercase;
       letter-spacing: .55px;
       font-weight: 600;
@@ -508,12 +532,17 @@
 <main>
 
   <!-- Consolidated Overall Summary -->
-  <div id="consolidated-section" style="display:none;">
+  <div id="consolidated-section" class="consolidated-section" style="display:none;">
     <div class="consolidated-hdr">
-      <span class="consolidated-hdr-title">📊 PAL Consolidated Summary</span>
+      <div class="consolidated-hdr-main">
+        <button class="group-toggle" type="button" aria-expanded="false"
+          aria-controls="pal-summary-tree" title="Expand PAL execution hierarchy"
+          onclick="toggleRoot('pal_root')">▶</button>
+        <span class="consolidated-hdr-title">📊 Overall PAL Execution Summary</span>
+      </div>
       <span class="consolidated-hdr-badge" id="sv-setup-badge">0 PAL Test Suites</span>
     </div>
-    <div id="summary-bar">
+    <div id="summary-bar" class="summary-bar">
       <div class="sum-item">
         <span class="sum-lbl">PAL Test Suites</span>
         <span class="sum-val" id="sv-setups">0</span>
@@ -535,13 +564,44 @@
         <span class="sum-val" id="sv-pct">—</span>
       </div>
     </div>
+    <div id="pal-summary-tree" class="summary-tree" hidden></div>
   </div>
 
-  <!-- Amazon Setups Execution Summary (rendered by JS) -->
-  <div id="amazon-section"></div>
-
-  <!-- NTN / TN / Other group sections rendered by JS -->
-  <div id="page-groups"></div>
+  <!-- Consolidated OTA Summary -->
+  <div id="ota-consolidated-section" class="consolidated-section" style="display:none;">
+    <div class="consolidated-hdr">
+      <div class="consolidated-hdr-main">
+        <button class="group-toggle" type="button" aria-expanded="false"
+          aria-controls="ota-summary-tree" title="Expand OTA execution hierarchy"
+          onclick="toggleRoot('ota_root')">▶</button>
+        <span class="consolidated-hdr-title">📊 Overall OTA Execution Summary</span>
+      </div>
+      <span class="consolidated-hdr-badge" id="ota-sv-setup-badge">0 OTA Test Suites</span>
+    </div>
+    <div class="summary-bar">
+      <div class="sum-item">
+        <span class="sum-lbl">OTA Test Suites</span>
+        <span class="sum-val" id="ota-sv-setups">0</span>
+      </div>
+      <div class="sum-item">
+        <span class="sum-lbl">Total Tests</span>
+        <span class="sum-val" id="ota-sv-total">0</span>
+      </div>
+      <div class="sum-item">
+        <span class="sum-lbl">Pass</span>
+        <span class="sum-val" id="ota-sv-pass">0</span>
+      </div>
+      <div class="sum-item">
+        <span class="sum-lbl">Fail</span>
+        <span class="sum-val" id="ota-sv-fail">0</span>
+      </div>
+      <div class="sum-item">
+        <span class="sum-lbl">Overall Pass Rate</span>
+        <span class="sum-val" id="ota-sv-pct">—</span>
+      </div>
+    </div>
+    <div id="ota-summary-tree" class="summary-tree" hidden></div>
+  </div>
 
   <!-- Loading / empty / error placeholder -->
   <div id="server-msg">
@@ -562,6 +622,20 @@
   let currentServers   = [];          // latest server list from API
   let currentViewMode  = localStorage.getItem('dashboard_view_mode') || 'runtime';
   const suiteChecked   = {};          // { [name]: boolean } — persists across refreshes
+  const collapsedGroups = {
+    pal_root: true,
+    ota_root: true,
+    pal_ntn: true,
+    pal_tn: true,
+    ota_ntn: true,
+    ota_tn: true,
+    nxp_ntn_pal: true,
+    x86_ntn_pal: true,
+    nxp_tn_pal: true,
+    x86_tn_pal: true,
+    nxp_ntn_ota: true,
+    flexran_tn_ota: true,
+  };
 
   function normalizeMode(mode) {
     return String(mode || '').toLowerCase() === 'jenkins' ? 'jenkins' : 'runtime';
@@ -767,7 +841,7 @@
           <input type="checkbox" class="suite-chk"
             data-name="${esc(s.name)}"
             ${chk ? 'checked' : ''}
-            title="Include in PAL Consolidated Summary"
+            title="Include in execution summaries"
             onchange="onSuiteCheck(this)">
         </td>
         <td>
@@ -804,13 +878,14 @@
 
   /* ── Group mini-summary strip ── */
   function renderGroupMiniSummary(servers) {
-    const totPass  = servers.reduce((a, s) => a + (s.passed || 0), 0);
-    const totFail  = servers.reduce((a, s) => a + (s.failed || 0), 0);
-    const totTotal = servers.reduce((a, s) => a + (s.total  || 0), 0);
+    const included = servers.filter(s => isChecked(s.name));
+    const totPass  = included.reduce((a, s) => a + (s.passed || 0), 0);
+    const totFail  = included.reduce((a, s) => a + (s.failed || 0), 0);
+    const totTotal = included.reduce((a, s) => a + (s.total  || 0), 0);
     const pct = totTotal > 0 ? ((totPass / totTotal) * 100).toFixed(1) + '%' : '—';
     return `
       <div class="group-mini-sum">
-        <div class="gsum-item"><span class="gsum-lbl">Test Suites</span><span class="gsum-val">${servers.length}</span></div>
+        <div class="gsum-item"><span class="gsum-lbl">Test Suites</span><span class="gsum-val">${included.length}</span></div>
         <div class="gsum-item"><span class="gsum-lbl">Total Tests</span><span class="gsum-val">${totTotal || '—'}</span></div>
         <div class="gsum-item"><span class="gsum-lbl">Pass</span><span class="gsum-val gsum-pass">${totPass || '—'}</span></div>
         <div class="gsum-item"><span class="gsum-lbl">Fail</span><span class="gsum-val gsum-fail">${totFail || '—'}</span></div>
@@ -818,50 +893,28 @@
       </div>`;
   }
 
-  const GROUP_META = {
-    ntn_amzn: { title: '🟣 AMAZON NTN PAL & OTA', cls: 'group-hdr-ntn-amzn' },
-    ntn:      { title: '🔵 NTN Test Suites',      cls: 'group-hdr-ntn'      },
-    tn:       { title: '🟢 TN Test Suites',       cls: 'group-hdr-tn'       },
-    other:    { title: '⚙️ Other Test Suites',    cls: 'group-hdr-other'    },
-  };
-
-  /* ── Render Amazon-specific execution summary section ── */
-  function renderAmazonSection(servers) {
-    const amz = servers.filter(s => s.name.toUpperCase().startsWith('AMAZON'));
-    if (amz.length === 0) return '';
+  function renderGroupHeader(key, title, cls, suiteCount) {
+    const collapsed = Boolean(collapsedGroups[key]);
+    const action = collapsed ? 'Expand' : 'Collapse';
     return `
-      <div class="group-section">
-        <div class="group-hdr group-hdr-amazon">
-          <span class="group-hdr-title">🟠 Amazon Test Suites — Execution Summary</span>
-          <span class="group-hdr-badge">${amz.length} Test Suite${amz.length !== 1 ? 's' : ''}</span>
+      <div class="group-hdr ${cls}">
+        <div class="group-hdr-main">
+          <button class="group-toggle" type="button"
+            aria-expanded="${!collapsed}" aria-controls="group-details-${key}"
+            title="${action} detailed table" onclick="toggleGroup('${key}')">${collapsed ? '▶' : '▼'}</button>
+          <span class="group-hdr-title">${title}</span>
         </div>
-        ${renderGroupMiniSummary(amz)}
-        <table class="server-table">
-          <thead><tr>
-            <th title="Include in PAL Consolidated Summary">✔</th>
-            <th>Test Suite Name</th><th>Host</th><th>Date</th><th>Status</th>
-            <th>Total TC Attempted</th><th>Total Executed</th><th>Fail</th><th>Pass</th>
-            <th>Pass Rate</th><th>Bugs Info</th><th>Notes</th>
-          </tr></thead>
-          <tbody>${amz.map(renderRow).join('')}</tbody>
-        </table>
+        <span class="group-hdr-badge">${suiteCount} Test Suite${suiteCount !== 1 ? 's' : ''}</span>
       </div>`;
   }
 
-  /* ── Render a full group section ── */
-  function renderGroupSection(key, servers) {
-    if (servers.length === 0) return '';
-    const meta = GROUP_META[key];
+  function renderDetailsTable(key, servers) {
+    const collapsed = Boolean(collapsedGroups[key]);
     return `
-      <div class="group-section">
-        <div class="group-hdr ${meta.cls}">
-          <span class="group-hdr-title">${meta.title}</span>
-          <span class="group-hdr-badge">${servers.length} Test Suite${servers.length !== 1 ? 's' : ''}</span>
-        </div>
-        ${renderGroupMiniSummary(servers)}
+      <div id="group-details-${key}" ${collapsed ? 'hidden' : ''}>
         <table class="server-table">
           <thead><tr>
-            <th title="Include in PAL Consolidated Summary">✔</th>
+            <th title="Include in execution summaries">✔</th>
             <th>Test Suite Name</th><th>Host</th><th>Date</th><th>Status</th>
             <th>Total TC Attempted</th><th>Total Executed</th><th>Fail</th><th>Pass</th>
             <th>Pass Rate</th><th>Bugs Info</th><th>Notes</th>
@@ -871,22 +924,107 @@
       </div>`;
   }
 
-  /* ── Checkbox helpers ── */
-  /* FlexRAN OTA suites are unchecked by default */
-  const PAL_EXCLUDE = new Set(['X86_FlexRAN_OTA_SUITE_GUI', 'X86_FlexRAN_OTA_SUITE_CLI']);
+  function toggleGroup(key) {
+    collapsedGroups[key] = !collapsedGroups[key];
+    renderDashboardTrees(currentServers);
+  }
 
+  function toggleRoot(key) {
+    collapsedGroups[key] = !collapsedGroups[key];
+    const isPal = key === 'pal_root';
+    const content = document.getElementById(isPal ? 'pal-summary-tree' : 'ota-summary-tree');
+    const button = document.querySelector(`[aria-controls="${content.id}"]`);
+    const collapsed = collapsedGroups[key];
+    content.hidden = collapsed;
+    button.textContent = collapsed ? '▶' : '▼';
+    button.setAttribute('aria-expanded', String(!collapsed));
+    button.title = `${collapsed ? 'Expand' : 'Collapse'} ${isPal ? 'PAL' : 'OTA'} execution hierarchy`;
+  }
+
+  const OTA_SUITE_NAMES = [
+    'X86_FlexRAN_OTA_SUITE_GUI',
+    'X86_FlexRAN_OTA_SUITE_CLI',
+  ];
+  const AMAZON_NTN_OTA_SUITE_NAME = 'NXP_OTA_1_NTN_AMZN_SUITE';
+  const OTA_SUITE_SET = new Set(OTA_SUITE_NAMES);
+  const NON_PAL_SUITE_SET = new Set([...OTA_SUITE_NAMES, AMAZON_NTN_OTA_SUITE_NAME]);
+
+  function renderTreeLeaf(key, title, cls, servers) {
+    if (servers.length === 0) return '';
+    return `
+      <div class="tree-leaf">
+        <div class="group-section">
+          ${renderGroupHeader(key, title, cls, servers.length)}
+          ${renderGroupMiniSummary(servers)}
+          ${renderDetailsTable(key, servers)}
+        </div>
+      </div>`;
+  }
+
+  function renderTreeBranch(key, title, servers, children) {
+    const collapsed = Boolean(collapsedGroups[key]);
+    return `
+      <div class="tree-branch">
+        <div class="tree-branch-title">
+          <button class="group-toggle" type="button"
+            aria-expanded="${!collapsed}" aria-controls="tree-branch-children-${key}"
+            title="${collapsed ? 'Expand' : 'Collapse'} ${title}" onclick="toggleGroup('${key}')">${collapsed ? '▶' : '▼'}</button>
+          <span>${title}</span>
+        </div>
+        ${renderGroupMiniSummary(servers)}
+        <div id="tree-branch-children-${key}" class="tree-children" ${collapsed ? 'hidden' : ''}>${children}</div>
+      </div>`;
+  }
+
+  function suiteGroups(servers) {
+    const palServers = servers.filter(s => !NON_PAL_SUITE_SET.has(s.name));
+    return {
+      nxpNtnPal: palServers.filter(s => s.name.startsWith('NXP_') && s.name.includes('_NTN')),
+      x86NtnPal: palServers.filter(s => s.name.startsWith('X86_') && s.name.includes('_NTN')),
+      nxpTnPal: palServers.filter(s => s.name.startsWith('NXP_') && s.name.includes('_TN_') && !s.name.includes('_NTN')),
+      x86TnPal: palServers.filter(s => s.name.startsWith('X86_') && s.name.includes('_TN_') && !s.name.includes('_NTN')),
+      nxpNtnOta: servers.filter(s => s.name === AMAZON_NTN_OTA_SUITE_NAME),
+      flexranTnOta: OTA_SUITE_NAMES.map(name => servers.find(s => s.name === name)).filter(Boolean),
+    };
+  }
+
+  function renderDashboardTrees(servers) {
+    const groups = suiteGroups(servers);
+    const ntnPal = [...groups.nxpNtnPal, ...groups.x86NtnPal];
+    const tnPal = [...groups.nxpTnPal, ...groups.x86TnPal];
+    document.getElementById('pal-summary-tree').innerHTML =
+      renderTreeBranch('pal_ntn', 'Overall NTN PAL', ntnPal,
+        renderTreeLeaf('nxp_ntn_pal', '🟣 Overall NXP NTN PAL', 'group-hdr-ntn-amzn', groups.nxpNtnPal) +
+        renderTreeLeaf('x86_ntn_pal', '🔵 Overall X86 NTN PAL', 'group-hdr-ntn', groups.x86NtnPal)) +
+      renderTreeBranch('pal_tn', 'Overall TN PAL', tnPal,
+        renderTreeLeaf('nxp_tn_pal', '🟢 Overall NXP TN PAL', 'group-hdr-tn', groups.nxpTnPal) +
+        renderTreeLeaf('x86_tn_pal', '🟢 Overall X86 TN PAL', 'group-hdr-tn', groups.x86TnPal));
+    document.getElementById('ota-summary-tree').innerHTML =
+      renderTreeBranch('ota_ntn', 'Overall NTN OTA', groups.nxpNtnOta,
+        renderTreeLeaf('nxp_ntn_ota', '🟣 Overall NXP NTN OTA', 'group-hdr-ntn-amzn', groups.nxpNtnOta)) +
+      renderTreeBranch('ota_tn', 'Overall TN OTA', groups.flexranTnOta,
+        renderTreeLeaf('flexran_tn_ota', '🟢 Overall FlexRAN TN OTA', 'group-hdr-ota', groups.flexranTnOta));
+  }
+
+  /* ── Checkbox helpers ── */
   function isChecked(name) {
-    return name in suiteChecked ? suiteChecked[name] : !PAL_EXCLUDE.has(name);
+    return name in suiteChecked ? suiteChecked[name] : true;
   }
 
   function onSuiteCheck(el) {
     suiteChecked[el.dataset.name] = el.checked;
+    renderDashboardTrees(currentServers);
     recomputeSummary();
   }
 
   function recomputeSummary() {
-    const included = currentServers.filter(s => isChecked(s.name));
+    const included = currentServers.filter(s =>
+      !NON_PAL_SUITE_SET.has(s.name) && isChecked(s.name)
+    );
     updateSummary(included);
+    updateOtaSummary(currentServers.filter(s =>
+      NON_PAL_SUITE_SET.has(s.name) && isChecked(s.name)
+    ));
   }
 
   /* ── Update consolidated summary bar ── */
@@ -902,6 +1040,21 @@
     document.getElementById('sv-pct').textContent         = pct;
     document.getElementById('sv-setup-badge').textContent = `${palSrv.length} PAL Test Suite${palSrv.length !== 1 ? 's' : ''}`;
     document.getElementById('consolidated-section').style.display = 'block';
+  }
+
+  function updateOtaSummary(otaServers) {
+    const totPass  = otaServers.reduce((a, s) => a + (s.passed || 0), 0);
+    const totFail  = otaServers.reduce((a, s) => a + (s.failed || 0), 0);
+    const totTotal = otaServers.reduce((a, s) => a + (s.total || 0), 0);
+    const pct = totTotal > 0 ? ((totPass / totTotal) * 100).toFixed(1) + '%' : '—';
+    document.getElementById('ota-sv-setups').textContent = otaServers.length;
+    document.getElementById('ota-sv-total').textContent = totTotal || '—';
+    document.getElementById('ota-sv-pass').textContent = totPass || '—';
+    document.getElementById('ota-sv-fail').textContent = totFail || '—';
+    document.getElementById('ota-sv-pct').textContent = pct;
+    document.getElementById('ota-sv-setup-badge').textContent =
+      `${otaServers.length} OTA Test Suite${otaServers.length !== 1 ? 's' : ''}`;
+    document.getElementById('ota-consolidated-section').style.display = 'block';
   }
 
   /* ── Main fetch ── */
@@ -931,8 +1084,9 @@
 
       if (servers.length === 0) {
         document.getElementById('consolidated-section').style.display = 'none';
-        document.getElementById('amazon-section').innerHTML = '';
-        document.getElementById('page-groups').innerHTML = '';
+        document.getElementById('ota-consolidated-section').style.display = 'none';
+        document.getElementById('pal-summary-tree').innerHTML = '';
+        document.getElementById('ota-summary-tree').innerHTML = '';
         document.getElementById('server-msg').style.display = '';
         document.getElementById('server-msg').innerHTML = `<div class="full-msg">
           <div class="icon">📋</div>
@@ -941,15 +1095,8 @@
       } else {
         currentServers = servers;
         /* Initialise checkbox state for any suite not yet seen (preserves user choices on refresh) */
-        servers.forEach(s => { if (!(s.name in suiteChecked)) suiteChecked[s.name] = !PAL_EXCLUDE.has(s.name); });
-        document.getElementById('amazon-section').innerHTML = renderAmazonSection(servers);
-        const nonAmazon = servers.filter(s => !s.name.toUpperCase().startsWith('AMAZON'));
-        const groups = groupServers(nonAmazon);
-        document.getElementById('page-groups').innerHTML =
-          renderGroupSection('ntn_amzn', groups.ntn_amzn) +
-          renderGroupSection('ntn',      groups.ntn)      +
-          renderGroupSection('tn',       groups.tn)       +
-          renderGroupSection('other',    groups.other);
+        servers.forEach(s => { if (!(s.name in suiteChecked)) suiteChecked[s.name] = true; });
+        renderDashboardTrees(servers);
         document.getElementById('server-msg').style.display = 'none';
         recomputeSummary();
       }
@@ -960,8 +1107,9 @@
     } catch (err) {
       document.getElementById('server-msg').style.display = '';
       document.getElementById('consolidated-section').style.display = 'none';
-      document.getElementById('amazon-section').innerHTML = '';
-      document.getElementById('page-groups').innerHTML = '';
+      document.getElementById('ota-consolidated-section').style.display = 'none';
+      document.getElementById('pal-summary-tree').innerHTML = '';
+      document.getElementById('ota-summary-tree').innerHTML = '';
       document.getElementById('server-msg').innerHTML = `
         <div class="full-msg">
           <div class="icon">⚠️</div>

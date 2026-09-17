@@ -37,7 +37,7 @@ JIRA_PROJECT_KEY = os.getenv('JIRA_PROJECT_KEY', 'MSIT').upper()
 JIRA_TEST_PLAN_ID = os.getenv('JIRA_TEST_PLAN_ID', 'MSIT-2275').upper()
 JIRA_TESTCASE_FIELD_NAME = os.getenv('JIRA_TESTCASE_FIELD_NAME', 'TestCase ID')
 JIRA_TESTCASE_FIELD_FALLBACK = os.getenv('JIRA_TESTCASE_FIELD_FALLBACK', 'customfield_10310')
-### PASTE line 40-52 HERE -->BHARTI --> Removed tokens from commit
+##########add here new lines JIRA TOKEN
 
 BUG_CACHE_TTL_SECONDS = max(30, int(os.getenv('BUG_CACHE_TTL_SECONDS', '300')))
 BUG_CACHE_LOCK = Lock()

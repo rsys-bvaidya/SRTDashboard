@@ -17,7 +17,6 @@ import os
 import sys
 import smtplib
 import datetime
-import urllib.request
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.mime.application import MIMEApplication
@@ -31,19 +30,22 @@ SMTP_PORT      = 25
 FROM_ADDR      = 'donotreply@radisys.com'
 TO_ADDRS       = [
     'Bharti.Vaidya@radisys.com',
-   # 'Nagender.Verma@radisys.com',
-   # 'Aadesh@radisys.com',
-#    'Monika.Sharma@radisys.com',
-#    'Praneet.Gupta@radisys.com',
-#    'Ankita.Gupta@radisys.com',
-#    'Nitin.Gupta@radisys.com',
-#    'bupinder.singh@radisys.com',
-#    'Ritesh.Kumar@radisys.com',
- #   'Rahul.Ranjan@radisys.com',
-  #  'Subramani.Govindaraj@radisys.com',
-   # 'Indu.Bala@radisys.com',
-   # 'Arpit.Mishra@radisys.com',
-   # 'Sindhu.Jain@radisys.com'
+    'Nagender.Verma@radisys.com',
+    'Aadesh@radisys.com',
+    'Ritesh.Kumar@radisys.com',
+    'Rahul.Ranjan@radisys.com',
+    'Subramani.Govindaraj@radisys.com',
+    'Indu.Bala@radisys.com',
+    'Arpit.Mishra@radisys.com',
+    'Sindhu.Jain@radisys.com',
+    'LakshmiPrasanna.Adabala@radisys.com',
+    'SaiPrasanth.Davuluri@radisys.com',
+    # 'Monika.Sharma@radisys.com',
+    # 'Praneet.Gupta@radisys.com',
+    # 'Ankita.Gupta@radisys.com',
+    # 'Nitin.Gupta@radisys.com',
+    # 'bupinder.singh@radisys.com',
+
 ]
 
 SNAPSHOT_DIR   = '/root/SRT_Dashboard/snapshots'   # saved on the server
@@ -59,24 +61,32 @@ def now_ist_str(fmt='%d %b %Y  %I:%M %p IST'):
 
 # ── Screenshot ─────────────────────────────────────────────────────────────
 
-def take_screenshot():
-    """Return a fresh PNG bytes snapshot of the live dashboard page."""
+def take_screenshot(mode):
+    """Return a fresh PNG and status payload for the requested dashboard mode."""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True)
         page = browser.new_page(viewport={'width': 1600, 'height': 900})
+        page.add_init_script(
+            f"localStorage.setItem('dashboard_view_mode', {json.dumps(mode)})"
+        )
         last_exc = None
         for attempt in range(1, 4):
             try:
                 # Cache buster ensures each run captures current dashboard state.
                 cache_buster = int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000)
                 live_url = f'{DASHBOARD_URL}/?snapshot_ts={cache_buster}'
-                with page.expect_response(lambda r: '/api/status' in r.url and r.status == 200, timeout=45000):
-                    page.goto(live_url, wait_until='domcontentloaded', timeout=45000)
+                expected_query = f'mode={mode}'
+                with page.expect_response(
+                    lambda r: '/api/status' in r.url and expected_query in r.url and r.status == 200,
+                    timeout=120000,
+                ) as response_info:
+                    page.goto(live_url, wait_until='domcontentloaded', timeout=120000)
                 page.wait_for_timeout(2000)
                 img = page.screenshot(full_page=True)
+                data = response_info.value.json()
                 browser.close()
-                return img
+                return img, data
             except Exception as exc:
                 last_exc = exc
                 print(f'Live screenshot attempt {attempt}/3 failed: {exc}')
@@ -88,7 +98,7 @@ def take_screenshot():
 
 # ── HTML table (used as email body + fallback) ─────────────────────────────
 
-def build_html_table(data):
+def build_html_table(data, mode_label):
     rows = ''
     for s in data.get('servers', []):
         state  = s.get('execution_state', 'unknown')
@@ -129,7 +139,8 @@ def build_html_table(data):
     return f"""\
 <html>
 <body style="font-family:Arial,sans-serif;margin:24px">
-  <h2 style="color:#2c3e50;margin-bottom:4px">SRT Executions Dashboard — Daily Snapshot</h2>
+    <h2 style="color:#2c3e50;margin-bottom:4px">SRT Executions Dashboard — Daily Snapshot</h2>
+    <h3 style="color:#455a64;margin:12px 0 4px">{mode_label}</h3>
   <p style="color:#666;margin-top:4px">
     Captured: <b>{now_ist_str()}</b> &nbsp;|&nbsp;
     <a href="{DASHBOARD_URL}">Open Live Dashboard</a>
@@ -157,7 +168,7 @@ def build_html_table(data):
 
 # ── Email sender ───────────────────────────────────────────────────────────
 
-def _build_msg(to_addr, subject, html_body, screenshot_bytes):
+def _build_msg(to_addr, subject, html_body, snapshots):
     """Build a MIME message addressed to a single recipient."""
     msg = MIMEMultipart('mixed')
     msg['Subject'] = subject
@@ -165,14 +176,12 @@ def _build_msg(to_addr, subject, html_body, screenshot_bytes):
     msg['To']      = to_addr
 
     ts = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d_%H%M')
-    screenshot_name = f'srt_dashboard_{ts}.png'
-
     alt = MIMEMultipart('alternative')
     msg.attach(alt)
     alt.attach(MIMEText(html_body, 'html', 'utf-8'))
 
-    if screenshot_bytes:
-        # Keep a single attachment: latest dashboard PNG only.
+    for mode, screenshot_bytes in snapshots.items():
+        screenshot_name = f'srt_dashboard_{mode}_{ts}.png'
         img_attach = MIMEApplication(screenshot_bytes, _subtype='png')
         img_attach.add_header('Content-Disposition', 'attachment', filename=screenshot_name)
         msg.attach(img_attach)
@@ -180,13 +189,13 @@ def _build_msg(to_addr, subject, html_body, screenshot_bytes):
     return msg
 
 
-def send_email(html_body, screenshot_bytes=None):
-    subject = f'SRT Dashboard Snapshot {now_ist_str()}'
+def send_email(html_body, snapshots):
+    subject = f'SRT Executions Dashboard — Daily Snapshot {now_ist_str()}'
 
     with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as smtp:
         for recipient in TO_ADDRS:
             try:
-                msg = _build_msg(recipient, subject, html_body, screenshot_bytes)
+                msg = _build_msg(recipient, subject, html_body, snapshots)
                 refused = smtp.sendmail(FROM_ADDR, [recipient], msg.as_string())
                 if refused:
                     print(f'  [WARN] {recipient} refused by server: {refused}')
@@ -200,37 +209,31 @@ def send_email(html_body, screenshot_bytes=None):
 
 def main():
     ts = now_ist_str('%Y-%m-%d %H:%M IST')
-    print(f'[{ts}] Fetching API status ...')
-    try:
-        with urllib.request.urlopen(API_URL, timeout=30) as resp:
-            data = json.loads(resp.read().decode())
-    except Exception as exc:
-        # Keep email flow alive even if dashboard API is temporarily unreachable.
-        print(f'API fetch failed ({exc}) — using fallback empty status table.')
-        data = {'servers': []}
+    snapshots = {}
+    html_sections = []
+    modes = [('runtime', 'Run-time Dashboard'), ('jenkins', 'Last Jenkins Run')]
+    os.makedirs(SNAPSHOT_DIR, exist_ok=True)
 
-    screenshot = None
-    try:
-        print('Taking screenshot via playwright ...')
-        screenshot = take_screenshot()
-        print(f'Screenshot ready ({len(screenshot):,} bytes).')
-    except Exception as exc:
-        print(f'[ERROR] Live screenshot failed ({exc}). Email will not be sent to avoid stale attachment.')
-        return 1
+    for mode, label in modes:
+        try:
+            print(f'[{ts}] Capturing {label} data and screenshot via playwright ...')
+            screenshot, data = take_screenshot(mode)
+            snapshots[mode] = screenshot
+            fname = now_ist_str(f'srt_dashboard_{mode}_%Y%m%d_%H%M_IST.png')
+            fpath = os.path.join(SNAPSHOT_DIR, fname)
+            with open(fpath, 'wb') as fh:
+                fh.write(screenshot)
+            print(f'{label} snapshot saved → {fpath}')
+        except Exception as exc:
+            print(f'[ERROR] {label} screenshot failed ({exc}). Email will not be sent.')
+            return 1
 
-    # Save screenshot to disk with IST timestamp in filename
-    if screenshot:
-        os.makedirs(SNAPSHOT_DIR, exist_ok=True)
-        fname = now_ist_str('srt_dashboard_%Y%m%d_%H%M_IST.png')
-        fpath = os.path.join(SNAPSHOT_DIR, fname)
-        with open(fpath, 'wb') as fh:
-            fh.write(screenshot)
-        print(f'Snapshot saved → {fpath}')
+        html_sections.append(build_html_table(data, label))
 
-    html = build_html_table(data)
+    html = '<hr style="margin:28px 0">'.join(html_sections)
 
     print(f'Sending emails via {SMTP_HOST}:{SMTP_PORT} ...')
-    send_email(html, screenshot)
+    send_email(html, snapshots)
     print('Email sent successfully.')
     return 0
 
